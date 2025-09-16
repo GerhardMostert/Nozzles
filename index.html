@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>CP‑11TT Triple‑Tip Nozzle Calculator</title>
+  <style>
+    :root {
+      --bg: #f7f7f8;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #52525b;
+      --accent: #2563eb;
+      --border: #e5e7eb;
+      --ok: #16a34a;
+      --warn: #ef4444;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, "Helvetica Neue", Arial, "Apple Color Emoji", "Segoe UI Emoji";
+      color: var(--text);
+      background: radial-gradient(1200px 600px at 80% -10%, #e7f0ff 0%, transparent 60%), var(--bg);
+    }
+    .wrap { max-width: 1100px; margin: 24px auto 64px; padding: 0 16px; }
+    header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+    h1 { font-size: clamp(22px, 3.5vw, 32px); margin: 0; letter-spacing: 0.2px; }
+    .badge { padding: 6px 10px; border: 1px solid var(--border); background: #fff; border-radius: 999px; font-size: 12px; color: var(--muted); white-space: nowrap; }
+
+    .grid { display: grid; grid-template-columns: 1fr; gap: 16px; }
+    @media (min-width: 980px) { .grid { grid-template-columns: 1.2fr 0.8fr; align-items: start; } }
+
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; box-shadow: 0 10px 24px rgba(2, 6, 23, 0.06); padding: 18px; }
+
+    .section-title { margin: 4px 0 14px; font-size: 14px; letter-spacing: 0.3px; color: var(--muted); text-transform: uppercase; }
+
+    .row { display: grid; grid-template-columns: 1fr; gap: 12px; }
+    @media (min-width: 560px) { .row { grid-template-columns: 1fr 1fr; } }
+
+    label { font-size: 14px; color: var(--muted); display: block; margin-bottom: 6px; }
+    input, select { width: 100%; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--border); background: #fff; font-size: 16px; outline: none; transition: border-color .15s ease, box-shadow .15s ease; }
+    input:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(37,99,235,.12); }
+
+    .inline { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .unit-pill { position: relative; display: inline-grid; grid-auto-flow: column; gap: 4px; padding: 4px; border-radius: 999px; background: #f1f5f9; border: 1px solid var(--border); }
+    .unit-pill button { border: 0; background: transparent; padding: 8px 12px; border-radius: 999px; font-size: 14px; cursor: pointer; color: var(--muted); }
+    .unit-pill button.active { background: #fff; border: 1px solid var(--border); color: var(--text); box-shadow: 0 2px 6px rgba(2,6,23,.05); }
+
+    .outputs { display: grid; grid-template-columns: 1fr; gap: 12px; }
+    .out { padding: 14px; border-radius: 12px; border: 1px dashed var(--border); background: #fafafa; }
+    .out h3 { margin: 0 0 4px; font-size: 14px; color: var(--muted); }
+    .out .value { font-family: var(--mono); font-size: clamp(18px, 3.2vw, 22px); }
+
+    .formula { margin-top: 16px; font-size: 13px; color: var(--muted); border-top: 1px dashed var(--border); padding-top: 12px; }
+    code { font-family: var(--mono); background: #f1f5f9; padding: 2px 6px; border-radius: 6px; }
+
+    .footer { margin-top: 18px; font-size: 12px; color: var(--muted); }
+    .note { color: var(--muted); font-size: 12px; }
+    .error { color: var(--warn); font-size: 13px; display:none; }
+    .ok { color: var(--ok); font-size: 13px; display:none; }
+
+    /* NEW: helper styles for suggestions */
+    .suggest-grid { display:grid; grid-template-columns:1fr; gap:12px; }
+    @media (min-width:720px){ .suggest-grid { grid-template-columns:1fr 1fr 1fr; } }
+    .tip-card{border:1px solid var(--border); background:#fff; border-radius:14px; padding:12px; box-shadow:0 6px 16px rgba(2,6,23,.05)}
+    .tip-card h4{margin:0 0 6px; font-size:16px}
+    .meta{font-size:12px; color:var(--muted)}
+    .delta-ok{color:var(--ok)}
+    .delta-warn{color:var(--warn)}
+    table.tbl{width:100%; border-collapse:collapse; font-size:13px;}
+    .tbl th,.tbl td{border-top:1px solid var(--border); padding:8px 6px; text-align:left}
+    .tbl th{font-weight:600; color:var(--muted)}
+    .pill{display:inline-block; padding:2px 8px; border:1px solid var(--border); border-radius:999px; font-size:12px; color:var(--muted)}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>CP‑11TT Triple‑Tip Nozzle Calculator</h1>
+      <div class="badge">Light mode • Client‑side only</div>
+    </header>
+
+    <div class="grid">
+      <!-- Inputs -->
+      <section class="card">
+        <div class="section-title">Inputs</div>
+
+        <div class="inline" role="group" aria-label="Units">
+          <span class="note">Units:</span>
+          <div class="unit-pill" id="unitPill">
+            <button type="button" data-unit="imperial" class="active">Imperial</button>
+            <button type="button" data-unit="metric">Metric</button>
+          </div>
+        </div>
+
+        <div class="row" style="margin-top:12px;">
+          <div>
+            <label id="speedLabel" for="speed">Speed (MPH)</label>
+            <input id="speed" type="number" inputmode="decimal" min="0" step="any" placeholder="e.g. 140" />
+          </div>
+          <div>
+            <label id="swathLabel" for="swath">Swath (FT)</label>
+            <input id="swath" type="number" inputmode="decimal" min="0" step="any" placeholder="e.g. 70" />
+          </div>
+          <div>
+            <label id="rateLabel" for="rate">Desired Rate (GPA)</label>
+            <input id="rate" type="number" inputmode="decimal" min="0" step="any" placeholder="e.g. 2.0" />
+          </div>
+          <div>
+            <label for="nozzles">Number of Nozzles</label>
+            <input id="nozzles" type="number" inputmode="numeric" min="1" step="1" placeholder="e.g. 46" />
+          </div>
+          <div>
+            <label for="psi">Operating Pressure (PSI)</label>
+            <select id="psi">
+              <option value="30">30 PSI</option>
+              <option value="40" selected>40 PSI</option>
+              <option value="50">50 PSI</option>
+              <option value="60">60 PSI</option>
+            </select>
+          </div>
+          <div>
+            <label for="tol">Match Tolerance (±%)</label>
+            <input id="tol" type="number" inputmode="decimal" min="0" step="1" value="10" />
+          </div>
+        </div>
+
+        <p class="error" id="err">Please enter valid positive numbers for all fields. Number of nozzles must be ≥ 1.</p>
+        <p class="ok" id="ok">Values look good. Results & suggestions update automatically.</p>
+      </section>
+
+      <!-- Outputs -->
+      <section class="card">
+        <div class="section-title">Results</div>
+        <div class="outputs">
+          <div class="out">
+            <h3>Total Flow</h3>
+            <div class="value" id="totalFlow">—</div>
+          </div>
+          <div class="out">
+            <h3>Per‑Nozzle Flow</h3>
+            <div class="value" id="perNozzle">—</div>
+          </div>
+        </div>
+
+        <div class="formula" id="formulaText">
+          <div><strong>Imperial:</strong> <code>GPM_total = (GPA × MPH × Swath_ft) / 495</code> → <code>GPM_per_nozzle = GPM_total / Nozzles</code></div>
+          <div style="margin-top:6px;"><strong>Metric:</strong> <code>L/min_total = (L/ha × km/h × Swath_m) / 600</code> → <code>L/min_per_nozzle = L/min_total / Nozzles</code></div>
+        </div>
+
+        <div class="footer">
+          Tip: The CP‑11TT carousel lets you rotate between three tips. Choose the tip whose charted flow at your operating pressure most closely matches the <em>per‑nozzle</em> value above.
+        </div>
+      </section>
+    </div>
+
+    <!-- Suggestions -->
+    <section class="card" style="margin-top:16px">
+      <div class="section-title">Suggested CP Tips (by PSI)</div>
+      <div class="suggest-grid" id="suggestGrid"></div>
+      <div class="formula">
+        <span class="pill" id="targetBadge">Target per‑nozzle: —</span>
+      </div>
+      <div style="margin-top:10px">
+        <table class="tbl" id="nearbyTbl">
+          <thead><tr><th>Part #</th><th>Desc</th><th>PSI</th><th>Rated (GPM)</th><th>Δ vs Target</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    // --- CP Tip Database (flows in GPM at 30/40/50/60 PSI where available)
+    const CP_TIPS = [
+      {pn:'CP256-0006', desc:'Straight Stream (light gray)', flows:{30:0.52,40:0.60,50:0.67,60:0.73}},
+      {pn:'CP256-0008', desc:'Straight Stream (white)', flows:{30:0.69,40:0.80,50:0.89,60:0.98}},
+      {pn:'CP256-0010', desc:'Straight Stream (battleship gray)', flows:{30:0.87,40:1.00,50:1.18,60:1.23}},
+      {pn:'CP256-0012', desc:'Straight Stream (orange)', flows:{30:1.00,40:1.20,50:1.42,60:1.47}},
+      {pn:'CP256-0015', desc:'Straight Stream (lime green)', flows:{30:1.30,40:1.50,50:1.68,60:1.84}},
+      {pn:'CP256-0020', desc:'Straight Stream (light yellow)', flows:{30:1.73,40:2.00,50:2.24,60:2.45}},
+      {pn:'CP256-0025', desc:'Straight Stream (bright blue)', flows:{30:2.17,40:2.50,50:2.95,60:3.06}},
+      {pn:'CP256-8002', desc:'80° (yellow)', flows:{30:0.17,40:0.20,50:0.22,60:0.24}},
+      {pn:'CP256-8003', desc:'80° (royal blue)', flows:{30:0.26,40:0.30,50:0.34,60:0.37}},
+      {pn:'CP256-2004', desc:'20° (red)', flows:{30:0.35,40:0.40,50:0.45,60:0.49}},
+      {pn:'CP256-4004', desc:'40° (red)', flows:{30:0.35,40:0.40,50:0.45,60:0.49}},
+      {pn:'CP256-8004', desc:'80° (red)', flows:{30:0.35,40:0.40,50:0.45,60:0.49}},
+      {pn:'CP256-110-4', desc:'110° (red)', flows:{30:0.35,40:0.40,50:0.45,60:0.49}},
+      {pn:'CP256-8005', desc:'80° (brown)', flows:{30:0.43,40:0.50,50:0.56,60:0.61}},
+      {pn:'CP256-2006', desc:'20° (light gray)', flows:{30:0.52,40:0.60,50:0.67,60:0.73}},
+      {pn:'CP256-4006', desc:'40° (light gray)', flows:{30:0.52,40:0.60,50:0.67,60:0.73}},
+      {pn:'CP256-8006', desc:'80° (light gray)', flows:{30:0.52,40:0.60,50:0.67,60:0.73}},
+      {pn:'CP256-110-6', desc:'110° (light gray)', flows:{30:0.52,40:0.60,50:0.67,60:0.73}},
+      {pn:'CP256-2008', desc:'20° (white)', flows:{30:0.69,40:0.80,50:0.89,60:0.98}},
+      {pn:'CP256-4008', desc:'40° (white)', flows:{30:0.69,40:0.80,50:0.89,60:0.98}},
+      {pn:'CP256-8008', desc:'80° (white)', flows:{30:0.69,40:0.80,50:0.89,60:0.98}},
+      {pn:'CP256-110-8', desc:'110° (white)', flows:{30:0.69,40:0.80,50:0.89,60:0.98}},
+      {pn:'CP256-2010', desc:'20° (battleship gray)', flows:{30:0.87,40:1.00,50:1.18,60:1.23}},
+      {pn:'CP256-4010', desc:'40° (battleship gray)', flows:{30:0.87,40:1.00,50:1.18,60:1.23}},
+      {pn:'CP256-8010', desc:'80° (battleship gray)', flows:{30:0.87,40:1.00,50:1.18,60:1.23}},
+      {pn:'CP256-2012', desc:'20° (orange)', flows:{30:1.00,40:1.20,50:1.42,60:1.47}},
+      {pn:'CP256-4012', desc:'40° (orange)', flows:{30:1.00,40:1.20,50:1.42,60:1.47}},
+      {pn:'CP256-8012', desc:'80° (orange)', flows:{30:1.00,40:1.20,50:1.42,60:1.47}},
+      {pn:'CP256-2015', desc:'20° (lime green)', flows:{30:1.30,40:1.50,50:1.68,60:1.84}},
+      {pn:'CP256-4015', desc:'40° (lime green)', flows:{30:1.30,40:1.50,50:1.68,60:1.84}},
+      {pn:'CP256-8015', desc:'80° (lime green)', flows:{30:1.30,40:1.50,50:1.68,60:1.84}},
+      {pn:'CP256-2020', desc:'20° (light yellow)', flows:{30:1.73,40:2.00,50:2.24,60:2.45}},
+      {pn:'CP256-4020', desc:'40° (light yellow)', flows:{30:1.73,40:2.00,50:2.24,60:2.45}},
+      {pn:'CP256-8020', desc:'80° (light yellow)', flows:{30:1.73,40:2.00,50:2.24,60:2.45}},
+      {pn:'CP256-4025', desc:'40° (bright blue)', flows:{30:2.17,40:2.50,50:2.95,60:3.06}},
+      {pn:'CP256-8025', desc:'80° (bright blue)', flows:{30:2.17,40:2.50,50:2.95,60:3.06}},
+      {pn:'CP256-4030', desc:'40° (tan)', flows:{30:2.60,40:3.00,50:3.54,60:3.67}},
+      {pn:'CP256-8030', desc:'80° (tan)', flows:{30:2.60,40:3.00,50:3.54,60:3.67}},
+      {pn:'CP256-6040', desc:'60° (clear)', flows:{40:4.00}}
+    ];
+
+    (function(){
+      const $ = (id) => document.getElementById(id);
+      const unitButtons = Array.from(document.querySelectorAll('#unitPill button'));
+      let unit = 'imperial';
+
+      const labels = {
+        imperial: { speed: 'Speed (MPH)', swath: 'Swath (FT)', rate: 'Desired Rate (GPA)', total: 'GPM', per: 'GPM per nozzle' },
+        metric: { speed: 'Speed (km/h)', swath: 'Swath (m)', rate: 'Desired Rate (L/ha)', total: 'L/min', per: 'L/min per nozzle' }
+      };
+
+      function setUnit(u){
+        unit = u;
+        unitButtons.forEach(b => b.classList.toggle('active', b.dataset.unit === u));
+        $('speedLabel').textContent = labels[u].speed;
+        $('swathLabel').textContent = labels[u].swath;
+        $('rateLabel').textContent  = labels[u].rate;
+        update();
+      }
+
+      unitButtons.forEach(btn => btn.addEventListener('click', () => setUnit(btn.dataset.unit)));
+      ['speed','swath','rate','nozzles','psi','tol'].forEach(id => $(id).addEventListener('input', update));
+
+      function parseNum(v){ const n = Number(v); return Number.isFinite(n) ? n : NaN; }
+      function validInputs(vals){ return vals.every(v => Number.isFinite(v) && v > 0); }
+      function format(n){ if (!Number.isFinite(n)) return '—'; const abs = Math.abs(n); const dp = abs >= 10 ? 2 : 3; return n.toFixed(dp); }
+
+      function update(){
+        const speed = parseNum($('speed').value);
+        const swath = parseNum($('swath').value);
+        const rate  = parseNum($('rate').value);
+        const noz   = Math.floor(parseNum($('nozzles').value));
+        const psi   = Math.floor(parseNum($('psi').value || '40'));
+        const tolPct= parseNum($('tol').value || '10');
+
+        const inputsOK = validInputs([speed, swath, rate]) && Number.isInteger(noz) && noz >= 1 && [30,40,50,60].includes(psi);
+        $('err').style.display = inputsOK ? 'none' : 'block';
+        $('ok').style.display  = inputsOK ? 'block' : 'none';
+
+        let total = NaN, per = NaN, unitStrTotal = labels[unit].total, unitStrPer = labels[unit].per;
+        if (inputsOK){
+          if (unit === 'imperial'){
+            total = (rate * speed * swath) / 495; // GPM total
+            per   = total / noz;                  // GPM per nozzle
+          } else {
+            total = (rate * speed * swath) / 600; // L/min total
+            per   = total / noz;                  // L/min per nozzle
+          }
+        }
+
+        $('totalFlow').textContent = format(total) + (Number.isFinite(total) ? ` ${unitStrTotal}` : '');
+        $('perNozzle').textContent = format(per) + (Number.isFinite(per) ? ` ${unitStrPer}` : '');
+        $('targetBadge').textContent = Number.isFinite(per) ? `Target per‑nozzle: ${format(per)} ${unit === 'imperial' ? 'GPM' : 'L/min'}` : 'Target per‑nozzle: —';
+
+        // Suggest CP tips (charts are in GPM). If metric, convert L/min → GPM
+        const targetGPM = unit === 'imperial' ? per : (per / 3.78541);
+        renderSuggestions(Number.isFinite(targetGPM) ? targetGPM : NaN, psi, tolPct);
+      }
+
+      function renderSuggestions(targetGPM, psi, tolPct){
+        const grid = document.getElementById('suggestGrid');
+        const tbody = document.querySelector('#nearbyTbl tbody');
+        grid.innerHTML = '';
+        tbody.innerHTML = '';
+        if (!Number.isFinite(targetGPM)) return;
+
+        const candidates = CP_TIPS
+          .map(t => ({ pn: t.pn, desc: t.desc, psi, gpm: t.flows[psi], has: Object.prototype.hasOwnProperty.call(t.flows, psi) }))
+          .filter(x => x.has)
+          .map(x => ({...x, delta: x.gpm - targetGPM, adelta: Math.abs(x.gpm - targetGPM)}))
+          .sort((a,b) => a.adelta - b.adelta);
+
+        const top3 = candidates.slice(0,3);
+        top3.forEach(c => {
+          const pct = targetGPM === 0 ? 0 : (c.delta/targetGPM)*100;
+          const div = document.createElement('div');
+          div.className = 'tip-card';
+          div.innerHTML = `
+            <h4>${c.pn}</h4>
+            <div class="meta">${c.desc} · ${c.psi} PSI</div>
+            <div style="margin-top:6px"><strong>${c.gpm.toFixed(2)} GPM</strong></div>
+            <div class="meta" style="margin-top:4px">Δ ${c.delta>=0?'+':''}${c.delta.toFixed(3)} GPM (<span class="${Math.abs(pct) <= tolPct ? 'delta-ok':'delta-warn'}">${pct>=0?'+':''}${pct.toFixed(1)}%</span>)</div>
+          `;
+          grid.appendChild(div);
+        });
+
+        candidates.slice(0,12).forEach(c => {
+          const pct = targetGPM === 0 ? 0 : (c.delta/targetGPM)*100;
+          const tr = document.createElement('tr');
+          tr.innerHTML = `<td>${c.pn}</td><td>${c.desc}</td><td>${c.psi}</td><td>${c.gpm.toFixed(2)}</td><td>${c.delta>=0?'+':''}${c.delta.toFixed(3)} GPM (${pct>=0?'+':''}${pct.toFixed(1)}%)</td>`;
+          tbody.appendChild(tr);
+        });
+      }
+
+      // defaults to imperial
+      setUnit('imperial');
+    })();
+  </script>
+</body>
+</html>
